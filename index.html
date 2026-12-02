@@ -341,6 +341,7 @@ dialog::backdrop{background:#070513cc}
 html.introlock,html.introlock body{overflow:hidden}
 .intro{position:fixed;inset:0;z-index:200;overflow:hidden;background:#0d0a22;display:grid;grid-template-rows:58% 42%;transition:opacity .7s ease,visibility .7s}
 .intro.out{opacity:0;visibility:hidden;pointer-events:none}
+html.introlock body>:not(#intro):not(script){visibility:hidden}html.introlock body>:not(#intro),html.introlock body>:not(#intro) *,.intro:not(.nofx) :is(.i-sky,.i-ground,.i-car,.i-lines),.intro:not(.nofx) :is(.i-sky,.i-ground,.i-car,.i-lines) *{animation-play-state:paused!important}
 .i-sky{position:relative;overflow:hidden;background:radial-gradient(1.2px 1.2px at 12% 18%,#fffc,transparent),radial-gradient(1px 1px at 28% 32%,#fff9,transparent),radial-gradient(1.4px 1.4px at 44% 10%,#fffb,transparent),radial-gradient(1px 1px at 63% 24%,#fff8,transparent),radial-gradient(1.2px 1.2px at 78% 14%,#fffa,transparent),radial-gradient(1px 1px at 90% 34%,#fff7,transparent),linear-gradient(180deg,#0b0820 0%,#1a0f42 30%,#3d1466 55%,#7c1f78 76%,#c9397f 92%,#f05a83 100%)}
 .i-sun{position:absolute;left:50%;bottom:0;width:min(46vh,62vw);aspect-ratio:1;transform:translate(-50%,26%)}
 .i-sun i{position:absolute;inset:0;border-radius:50%;background:linear-gradient(180deg,#ffe97f 0%,#ffb35a 36%,#ff6a98 70%,#e23fa6 100%);-webkit-mask:linear-gradient(180deg,#000 0 46%,#0000 46% 49%,#000 49% 55%,#0000 55% 59%,#000 59% 64%,#0000 64% 69%,#000 69% 73%,#0000 73% 79%,#000 79% 82%,#0000 82%);mask:linear-gradient(180deg,#000 0 46%,#0000 46% 49%,#000 49% 55%,#0000 55% 59%,#000 59% 64%,#0000 64% 69%,#000 69% 73%,#0000 73% 79%,#000 79% 82%,#0000 82%)}
@@ -442,12 +443,15 @@ html.introlock,html.introlock body{overflow:hidden}
 {
   const it = document.getElementById('intro'), root = document.documentElement;
   const h = location.hash.slice(1);
-  const done = () => { it.classList.add('out'); root.classList.remove('introlock'); window.__intro3d?.stop(); setTimeout(() => it.remove(), 800); };
+  const done = () => { window.__iwRel && window.__iwRel(); it.classList.add('out'); root.classList.remove('introlock'); window.__intro3d?.stop(); setTimeout(() => it.remove(), 800); };
   if (h && h !== 'top') { it.remove(); } else {
-    root.classList.add('introlock');
-    { const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = 'intro3d.js'; document.head.append(l); import('./intro3d.js').catch(() => it.classList.add('nofx')); setTimeout(() => { if (!it.classList.contains('has3d')) it.classList.add('slow'); }, 12000); }
+    root.classList.add('introlock'); window.__iw = 1;
+    { const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = 'intro3d.js'; document.head.append(l); import('./intro3d.js').then(() => window.__iwRel && window.__iwRel(), () => it.classList.add('nofx')); setTimeout(() => { if (!it.classList.contains('has3d')) it.classList.add('slow'); }, 12000); }
     const red = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const ready = () => it.classList.contains('has3d') || it.classList.contains('nofx') || it.classList.contains('slow');
+    // les vignettes du fil attendent que l'intro soit lancée : toute la bande passante va d'abord à l'intro
+    window.__iwRel = () => { if (!window.__iw) return; window.__iw = 0; mo.disconnect(); document.querySelectorAll('img[data-src]').forEach(i => { if (i.dataset.srcset) i.srcset = i.dataset.srcset; i.src = i.dataset.src; i.removeAttribute('data-src'); i.removeAttribute('data-srcset'); }); document.querySelectorAll('[data-bgi]').forEach(e => { e.style.setProperty('--bgi', e.dataset.bgi); e.removeAttribute('data-bgi'); }); };
+    const mo = new MutationObserver(() => { if (ready()) window.__iwRel(); }); mo.observe(it, {attributes:true, attributeFilter:['class']});
     const go = () => { if (it.classList.contains('go') || !ready()) return; if (red) return done(); it.classList.add('go'); const d3 = window.__intro3d; if (d3) d3.nitro(); setTimeout(done, d3 ? 1900 : 1450); };
     document.getElementById('igo').addEventListener('click', go);
     document.getElementById('iskip').addEventListener('click', done);
@@ -578,7 +582,7 @@ const tsrc = n => 'img/t/' + n + '.webp';
 const ssrc = n => 'img/s/' + n + '.webp';
 const COL = {"uvea-logo": "#398d62", "uvea-tracker": "#b9b9b9", "uvea-ordi-accueil": "#4d9a72", "uvea-ordi-ar": "#b2b89c", "uvea-mobile-ar": "#dcdccf", "cotrajet-chargement": "#c9a4bd", "cotrajet-accueil": "#a8a6c5", "cotrajet-trajets": "#7e87cd", "cotrajet-detail": "#9998bf", "cotrajet-conducteur": "#cdb1b7", "cotrajet-favoris": "#cdb0b5", "cotrajet-proposer": "#9180ab", "cotrajet-parametres": "#3e4396", "cotrajet-ecran": "#9a97bb", "flavours-presentoir": "#c6a3a3", "flavours-barre": "#a6817d", "samourai-pixel": "#d3c9ca", "samourai-ecran-titre": "#66697b", "samourai-boss": "#d9d9d9", "samourai-cochon": "#e1eaf5", "samourai-champignon": "#e9eaf6", "samourai-poisson": "#e7e6f7", "samourai-torii": "#eeded7", "samourai-decor": "#743b29", "hypnesia": "#5c5963", "samourai": "#d4d5d3", "moodboard-mexique": "#6b433e", "demon": "#dbdcdb", "embuscade-1": "#ebebeb", "samourai-newsletter-1": "#776397", "samourai-mockup": "#5a333e", "storyboard-banc": "#bebdb7", "dragon": "#9f8c81", "samourai-newsletter-2": "#6f539a", "photo": "#705d4d", "croquis": "#efefef", "embuscade-6": "#dadada", "mclaren": "#564536", "moodboard-surrealisme-1": "#c6a892", "kfc": "#cc9d8f", "moodboard-musique": "#b09373", "indonesie": "#818357", "portrait-crayon": "#b8b8ae", "nebula": "#424150", "embuscade-3": "#e9e9e9", "lyon": "#36505d", "colonel-forest": "#4f5742", "embuscade-5": "#ececec", "embuscade-2": "#ececec", "musee-fabi": "#9fa8a7", "printemps-culture": "#b38e6c", "embuscade-4": "#ededed", "barret": "#ac6e72", "moodboard-surrealisme-2": "#6c706e", "flavours": "#8d4645"};
 const SIZES = '(max-width:900px) 170px, 260px';
-const srcs = n => `src="${ssrc(n)}" srcset="${ssrc(n)} 380w, ${tsrc(n)} 560w" sizes="${SIZES}"`;
+const srcs = n => `${window.__iw ? 'data-' : ''}src="${ssrc(n)}" ${window.__iw ? 'data-' : ''}srcset="${ssrc(n)} 380w, ${tsrc(n)} 560w" sizes="${SIZES}"`;
 const ic = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${p}"/></svg>`;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const CLIP = `<svg class="clip" viewBox="0 0 16 40" aria-hidden="true"><rect x="1" y="0" width="6.5" height="40" rx="2" fill="var(--pin)"/><rect x="8.5" y="0" width="6.5" height="40" rx="2" fill="var(--pin)"/><rect x="2" y="1" width="2" height="36" rx="1" fill="#ffffff22"/><circle cx="8" cy="15" r="4.5" fill="none" stroke="var(--red)" stroke-width="2"/></svg>`;
@@ -619,8 +623,8 @@ function itemSpec(s){
 }
 function inner(sp){
   if (sp.kind === 'img') return `<span class="fr" style="height:var(--h);background:${COL[sp.img] || '#2a2040'}"><img ${srcs(sp.img)} alt="${esc(sp.cap)}" loading="${sp.eager ? 'eager' : 'lazy'}" ${sp.eager ? 'fetchpriority="high"' : 'decoding="async"'}></span><span class="cap">${esc(sp.cap)}<small>${esc(sp.sub)}</small></span>`;
-  if (sp.kind === 'proto') return `<span class="fr proto${sp.bg ? ' bgimg' : ''}" style="height:var(--h)${sp.bg ? `;--bgi:url(${tsrc(sp.bg)})` : ''}"><span class="lbl">Maquette Figma</span><b>${esc(sp.cap)}</b><span class="pnote">Application mobile : composants, pages et boutons reliés.</span><span class="pgo">Ouvrir le projet →</span></span><span class="cap">${esc(sp.cap)}<small>${esc(sp.sub)}</small></span>`;
-  if (sp.kind === 'photo') return `<span class="fr polar" style="height:var(--h)"><img src="${tsrc('photo')}" alt="Tonio Cocco" fetchpriority="high"><span class="lbl">Mon profil →</span></span>`;
+  if (sp.kind === 'proto') return `<span class="fr proto${sp.bg ? ' bgimg' : ''}" style="height:var(--h)${sp.bg && !window.__iw ? `;--bgi:url(${tsrc(sp.bg)})` : ''}"${sp.bg && window.__iw ? ` data-bgi="url(${tsrc(sp.bg)})"` : ''}><span class="lbl">Maquette Figma</span><b>${esc(sp.cap)}</b><span class="pnote">Application mobile : composants, pages et boutons reliés.</span><span class="pgo">Ouvrir le projet →</span></span><span class="cap">${esc(sp.cap)}<small>${esc(sp.sub)}</small></span>`;
+  if (sp.kind === 'photo') return `<span class="fr polar" style="height:var(--h)"><img ${window.__iw ? 'data-' : ''}src="${tsrc('photo')}" alt="Tonio Cocco" fetchpriority="high"><span class="lbl">Mon profil →</span></span>`;
   if (sp.kind === 'hello') return `<span class="fr card" style="height:var(--h)"><b>Bonjour,</b><p>Je suis Tonio, étudiant en communication visuelle et réalisation graphique, et passionné de voyages.</p></span>`;
   const [a, n, s, bg, fg] = TOOLS[sp.n];
   return `<span class="fr tool" style="height:var(--h)"><i style="background:${bg};color:${fg};border-color:${fg}">${esc(a)}</i><span><b>${n}</b><small>${s}</small></span></span>`;
